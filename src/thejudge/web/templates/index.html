@@ -1,0 +1,101 @@
+{% extends "base.html" %}
+{% block main %}
+{% set waiting = (counts.get("queued", 0) or 0) %}
+<section class="judge-row" aria-label="The judge's note">
+  <img class="judge" src="/static/judge.png" width="32" height="44" alt="Pixel-art judge holding a gavel">
+  <div class="bubble">
+    <p class="bubble-who">The Judge</p>
+    <p>{% if rows %}The library holds <b>{{ rows|length }}</b> sifted reel{{ "" if rows|length == 1 else "s" }}{% if q or verdict or tag %} matching your search{% endif %}.{% else %}The shelves are empty. Bring me a reel to read.{% endif %}
+      {% if waiting %}<b>{{ waiting }}</b> more wait{{ "s" if waiting == 1 else "" }} in the queue.{% endif %}</p>
+    {% if top_rec %}<p>Best new find this week: <a href="/for-you#rec-{{ top_rec.id }}">{{ top_rec.slug }}</a> ({{ top_rec.score }}/10).</p>{% endif %}
+    <p class="muted">Read every repo before you install it. I only report.</p>
+  </div>
+</section>
+<section class="add">
+  <form hx-post="/add" hx-target="#queue" hx-swap="outerHTML" id="add-form">
+    <textarea name="urls" rows="2" placeholder="Paste one or more video links (Instagram, YouTube, TikTok)…" required></textarea>
+    <button type="submit">Add to queue</button>
+  </form>
+</section>
+
+{% include "_queue.html" %}
+
+{% if recs %}
+<section class="recs-panel">
+  <div class="panel-head"><h2>Recommended for you</h2><a href="/for-you">See all →</a></div>
+  <div class="rec-grid">{% for r in recs %}{% include "_rec.html" %}{% endfor %}</div>
+</section>
+{% endif %}
+
+<section class="filters">
+  <form method="get" action="/">
+    <input type="search" name="q" value="{{ q }}" placeholder="Search titles, transcripts, repos, tags…" dir="auto">
+    <select name="verdict">
+      <option value="">Any verdict</option>
+      {% for key, label in VERDICTS.items() %}<option value="{{ key }}" {% if verdict == key %}selected{% endif %}>{{ label }}</option>{% endfor %}
+    </select>
+    <select name="tag">
+      <option value="">Any tag</option>
+      {% for t, n in tags %}<option value="{{ t }}" {% if tag == t %}selected{% endif %}>{{ t }} ({{ n }})</option>{% endfor %}
+    </select>
+    <input type="hidden" name="sort" value="{{ sort }}"><input type="hidden" name="dir" value="{{ dir }}">
+    <button type="submit">Filter</button>
+    {% if q or verdict or tag %}<a href="/">Clear</a>{% endif %}
+  </form>
+</section>
+
+{% macro sortlink(key, label) -%}
+  {%- set next_dir = "asc" if (sort == key and dir == "desc") else "desc" -%}
+  <a href="/?q={{ q|urlencode }}&verdict={{ verdict }}&tag={{ tag|urlencode }}&sort={{ key }}&dir={{ next_dir }}"
+     class="{% if sort == key %}sorted {{ dir }}{% endif %}">{{ label }}</a>
+{%- endmacro %}
+
+{% macro score(n) -%}
+  <span class="score {% if n is none %}na{% elif n >= 7 %}hi{% elif n >= 4 %}mid{% else %}lo{% endif %}">{{ n if n is not none else "–" }}</span>
+{%- endmacro %}
+
+<form method="post" action="/export" class="results">
+  <div class="bulk">
+    <span class="muted">{{ rows|length }} video{{ "" if rows|length == 1 else "s" }}</span>
+    <span class="spacer"></span>
+    <label class="muted"><input type="checkbox" id="select-all"> select all</label>
+    <button type="submit" name="fmt" value="md" class="small">Export selected as one .md</button>
+    <button type="submit" name="fmt" value="zip" class="small secondary">as .zip</button>
+  </div>
+  {% if rows %}
+  <table class="videos">
+    <thead><tr>
+      <th></th>
+      <th>{{ sortlink("title", "Video") }}</th>
+      <th>Verdict</th>
+      <th title="Reliability">{{ sortlink("reliability", "Rel.") }}</th>
+      <th title="Relevance to you">{{ sortlink("relevance", "Fit") }}</th>
+      <th title="Usefulness">{{ sortlink("usefulness", "Use") }}</th>
+      <th>Tags</th>
+      <th>{{ sortlink("date", "Saved") }}</th>
+    </tr></thead>
+    <tbody>
+    {% for r in rows %}
+      <tr>
+        <td><input type="checkbox" name="ids" value="{{ r.id }}" class="pick" aria-label="select"></td>
+        <td class="title">
+          <a href="/job/{{ r.job_id }}" dir="auto">{{ r.title }}</a>
+          <div class="sub" dir="auto">{{ r.one_line }}</div>
+          <div class="meta">{{ r.platform }}{% if r.author %} · {{ r.author }}{% endif %}
+            {% if r.feedback_kinds %}· {% for k in r.feedback_kinds.split(",") %}{{ FEEDBACK_KINDS[k].split(" ")[0] }}{% endfor %}{% endif %}</div>
+        </td>
+        <td><span class="verdict v-{{ r.verdict }}">{{ VERDICTS.get(r.verdict, r.verdict) }}</span></td>
+        <td>{{ score(r.reliability) }}</td>
+        <td>{{ score(r.relevance) }}</td>
+        <td>{{ score(r.usefulness) }}</td>
+        <td class="tags">{% for t in (r.tag_list or "").split(",") if t %}<a class="tag" href="/?tag={{ t|urlencode }}">{{ t }}</a>{% endfor %}</td>
+        <td class="date">{{ (r.source_date or r.queued_at)[:10] }}</td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <p class="empty">No reports{% if q or verdict or tag %} match these filters{% else %} yet{% endif %}.</p>
+  {% endif %}
+</form>
+{% endblock %}

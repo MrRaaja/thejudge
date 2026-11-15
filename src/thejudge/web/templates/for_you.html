@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% block title %}For you · The Judge{% endblock %}
+{% block main %}
+<h1>Recommended for you</h1>
+<p class="muted">Repos found on GitHub each week from your interests (your reports, scores and feedback),
+  checked for risk flags and scored against your profile. Nothing is installed: read the repo and its
+  install steps first.
+  {% if last_when %}Last search {{ last_when[:16]|replace("T", " ") }} UTC ({{ last_status }}).{% else %}
+  No search has run yet: <code>thejudge recommend</code> on the server, or wait for the weekly timer.{% endif %}</p>
+
+{% set shown = new|rejectattr("score", "none")|selectattr("score", "ge", 4)|list %}
+{% set rest = new|reject("in", shown)|list %}
+
+<section class="rec-section">
+  <h2>New <span class="muted">{{ shown|length }}</span></h2>
+  {% if shown %}<div class="rec-grid">{% for r in shown %}{% include "_rec.html" %}{% endfor %}</div>
+  {% else %}<p class="muted">Nothing scored 4 or more yet.</p>{% endif %}
+  <p class="muted small-note">Scores of {{ min_shown }}+ also appear on the Library page.</p>
+</section>
+
+{% if saved %}
+<section class="rec-section">
+  <h2>Saved <span class="muted">{{ saved|length }}</span></h2>
+  <div class="rec-grid">{% for r in saved %}{% include "_rec.html" %}{% endfor %}</div>
+</section>
+{% endif %}
+
+{% if rest %}
+<details class="rec-section">
+  <summary>Low scores (1-3) and unscored <span class="muted">{{ rest|length }}</span></summary>
+  <div class="rec-grid">{% for r in rest %}{% include "_rec.html" %}{% endfor %}</div>
+</details>
+{% endif %}
+
+{% if dismissed %}
+<details class="rec-section">
+  <summary>Dismissed <span class="muted">{{ dismissed|length }}</span></summary>
+  <div class="rec-grid">{% for r in dismissed %}{% include "_rec.html" %}{% endfor %}</div>
+</details>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,34 @@
+{% set cls = "na" if r.score is none else ("hi" if r.score >= 7 else ("mid" if r.score >= 4 else "lo")) %}
+{% set flags = r.flags|fromjson %}
+{% set high = flags|selectattr("severity", "equalto", "high")|list %}
+<article class="rec" id="rec-{% if rec_compact %}c{% endif %}{{ r.id }}">
+  <div class="rec-head">
+    <span class="score {{ cls }}" title="Relevance to you">{{ r.score if r.score is not none else "?" }}</span>
+    <a class="rec-slug" href="https://github.com/{{ r.slug }}" target="_blank" rel="noreferrer noopener">{{ r.slug }} ↗</a>
+    <span class="chip">{{ r.kind }}</span>
+  </div>
+  <div class="meta">★ {{ r.stars }}{% if r.license %} · {{ r.license }}{% else %} · no license{% endif %}
+    {% if r.pushed_at %}· pushed {{ r.pushed_at[:10] }}{% endif %}
+    {% if high %}· <span class="err">{{ high|length }} high-risk flag{{ "" if high|length == 1 else "s" }}</span>{% endif %}</div>
+  {% if r.reason %}<p class="rec-reason" dir="auto">{{ r.reason }}</p>
+  {% else %}<p class="rec-reason muted" dir="auto">{{ r.description or "No description." }} <i>(not scored yet)</i></p>{% endif %}
+  {% if not rec_compact %}
+    {% if r.how_to_use %}<p class="rec-line"><b>How to try it:</b> <span dir="auto">{{ r.how_to_use }}</span></p>{% endif %}
+    {% if r.security_note %}<p class="rec-line"><b>Security:</b> <span dir="auto">{{ r.security_note }}</span></p>{% endif %}
+    {% if flags %}<ul class="flags">{% for f in flags %}<li class="sev-{{ f.severity }}">{{ f.message }}</li>{% endfor %}</ul>{% endif %}
+    {% set matched = r.matched|fromjson %}
+    {% if matched %}<div class="meta">Matched your interests: {{ matched|join(", ") }}</div>{% endif %}
+  {% endif %}
+  <div class="rec-actions">
+    {% if r.status == "saved" %}
+      <span class="chip st-done">Saved</span>
+      <button class="small secondary" hx-post="/rec/{{ r.id }}/restore" hx-target="#rec-{% if rec_compact %}c{% endif %}{{ r.id }}" hx-swap="outerHTML">Unsave</button>
+    {% elif r.status == "dismissed" %}
+      <button class="small secondary" hx-post="/rec/{{ r.id }}/restore" hx-target="#rec-{% if rec_compact %}c{% endif %}{{ r.id }}" hx-swap="outerHTML">Restore</button>
+    {% else %}
+      <button class="small" hx-post="/rec/{{ r.id }}/save" hx-target="#rec-{% if rec_compact %}c{% endif %}{{ r.id }}" hx-swap="outerHTML">Save</button>
+      <button class="small secondary" hx-post="/rec/{{ r.id }}/dismiss" hx-target="#rec-{% if rec_compact %}c{% endif %}{{ r.id }}" hx-swap="outerHTML">Dismiss</button>
+    {% endif %}
+    {% if rec_compact %}<a class="small" href="/for-you#rec-{{ r.id }}">Details</a>{% endif %}
+  </div>
+</article>

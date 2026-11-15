@@ -1,0 +1,33 @@
+# /etc/systemd/system/thejudge-worker.service
+# The Judge queue worker: one job at a time, within the Claude usage caps in config.
+# Installed and refreshed by deploy/push.sh. Not compose: it needs the host's `claude`
+# login (~/.claude and .env token), ffmpeg, tesseract and the Whisper model cache.
+# No network listener: nothing to firewall.
+#
+#   sudo systemctl status thejudge-worker
+#   journalctl -u thejudge-worker -f
+#   sudo systemctl stop thejudge-worker        # pause processing (the queue is kept)
+[Unit]
+Description=The Judge queue worker
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=__USER__
+WorkingDirectory=__HOME__/thejudge
+Environment=PYTHONUNBUFFERED=1
+Environment=PYTHONIOENCODING=utf-8
+Environment=PATH=__HOME__/.local/bin:/usr/local/bin:/usr/bin:/bin
+ExecStart=__HOME__/thejudge/.venv/bin/thejudge worker
+Restart=on-failure
+RestartSec=30
+# A job interrupted by stop/restart is re-queued on the next start (attempt counted).
+TimeoutStopSec=30
+# Be a polite neighbour on a small box: low CPU priority, and a memory ceiling so a
+# Whisper spike cannot push the box into swap.
+Nice=10
+MemoryHigh=2500M
+MemoryMax=3500M
+
+[Install]
+WantedBy=multi-user.target

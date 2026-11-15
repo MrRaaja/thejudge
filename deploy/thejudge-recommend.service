@@ -1,0 +1,23 @@
+# /etc/systemd/system/thejudge-recommend.service
+# One weekly recommendations run: a few GitHub searches, risk checks on 8 repos, one Claude call.
+# Started by thejudge-recommend.timer; installed by deploy/push.sh. Run it now with:
+#   sudo systemctl start thejudge-recommend      (or: .venv/bin/thejudge recommend)
+#   journalctl -u thejudge-recommend
+[Unit]
+Description=The Judge weekly recommendations
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=__USER__
+WorkingDirectory=__HOME__/thejudge
+Environment=PYTHONUNBUFFERED=1
+Environment=PYTHONIOENCODING=utf-8
+Environment=PATH=__HOME__/.local/bin:/usr/local/bin:/usr/bin:/bin
+ExecStart=__HOME__/thejudge/.venv/bin/thejudge recommend
+# 75 = rate limited: not a failure, the next weekly run continues.
+SuccessExitStatus=75
+Nice=10
+MemoryMax=600M
+TimeoutStartSec=20min

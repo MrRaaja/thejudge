@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block title %}Log {{ run_id }} · The Judge{% endblock %}
+{% block main %}
+<p class="crumbs"><a href="/">← Back to the library</a></p>
+<h1>Job log <span class="muted">{{ run_id }}</span></h1>
+<table class="log">
+  <tbody>
+  {% for l in lines %}
+    <tr class="lv-{{ l.level }}">
+      <td class="muted">{{ (l.ts or "")[11:19] }}</td>
+      <td>{{ l.level }}</td>
+      <td>{{ l.step }}</td>
+      <td dir="auto">{{ l.msg }}
+        {%- for k, v in l.items() if k not in ("ts", "level", "step", "msg") %} <span class="muted">{{ k }}=</span>{{ v }}{% endfor %}</td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% endblock %}

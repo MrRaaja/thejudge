@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block title %}Clusters · The Judge{% endblock %}
+{% block main %}
+<h1>Clusters</h1>
+<p class="muted">Reports that share repos, skills, tools or tags (or similar titles) are grouped here,
+  so repeats and variants of the same idea sit together. {{ total }} report{{ "" if total == 1 else "s" }} so far.</p>
+{% if clusters %}
+<div class="cluster-list">
+  {% for c in clusters %}
+  <section class="cluster">
+    <h2>{{ c.label }} <span class="muted">{{ c.reports|length }} reports</span></h2>
+    <ul>
+      {% for r in c.reports %}
+      <li><span class="verdict v-{{ r.verdict }}">{{ VERDICTS.get(r.verdict, r.verdict) }}</span>
+        <a href="/job/{{ r.job_id }}" dir="auto">{{ r.title }}</a></li>
+      {% endfor %}
+    </ul>
+  </section>
+  {% endfor %}
+</div>
+{% else %}
+<p class="empty">No clusters yet. They appear once two or more reports cover related things.</p>
+{% endif %}
+{% endblock %}

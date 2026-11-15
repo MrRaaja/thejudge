@@ -1,0 +1,53 @@
+[project]
+name = "thejudge"
+version = "0.0.1"
+description = "The Judge: send a video link, get a reliability-checked, relevance-scored report. Headless Claude Code, no API key."
+license = "MIT"
+readme = "README.md"
+requires-python = ">=3.12,<3.13"
+dependencies = [
+    "pydantic>=2.13,<3",
+    "httpx>=0.28,<1",
+    "pyyaml>=6",
+    # Fetching is ours (watch-skill refuses cookies). Upgrade with `uv lock -P yt-dlp`.
+    "yt-dlp>=2026.10",
+    # Dashboard (Phase 3)
+    "fastapi>=0.120,<1",
+    "uvicorn>=0.38,<1",
+    "jinja2>=3.1",
+    "python-multipart>=0.0.20",
+    "markdown-it-py>=4",
+]
+
+[project.scripts]
+thejudge = "thejudge.cli:main"
+
+[project.optional-dependencies]
+# Perception layer. Pinned: Phase 0 was tested against this exact release.
+perception = ["watch-skill[standard,whisper,ocr]==1.4.3"]
+
+[tool.uv]
+# Found on a headless Ubuntu server (2026-11-14):
+# - scenedetect pulls the GUI build `opencv-python`, which needs libGL on a headless box and
+#   shadows the headless build, so watch-skill silently lost scene detection AND OCR.
+#   Drop it; `opencv-python-headless` (from watch-skill) provides the same `cv2` module.
+# - PyAV 19 removed open(metadata_errors=...), which faster-whisper 1.2.1 still passes,
+#   so local Whisper failed. 18.1.0 verified to accept it.
+override-dependencies = [
+    "opencv-python; sys_platform == 'never'",
+    "av>=11,<19",
+]
+
+[dependency-groups]
+dev = ["pytest>=8"]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/thejudge"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]

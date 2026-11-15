@@ -1,0 +1,4 @@
+Rubik (Hubert and Fischer) and Press Start 2P (CodeMan38) are licensed under the
+SIL Open Font License, Version 1.1. https://openfontlicense.org
+Latin subsets, from Google Fonts (fonts.gstatic.com), vendored so the dashboard's CSP can stay
+at default-src 'self' and no page load reaches Google.

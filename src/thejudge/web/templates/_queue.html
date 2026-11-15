@@ -1,0 +1,28 @@
+<div id="queue" class="queue" hx-get="/partials/queue" hx-trigger="every 4s" hx-swap="outerHTML">
+  {% if message %}<p class="note">{{ message }}</p>{% endif %}
+  <div class="queue-head">
+    <strong>Queue</strong>
+    {% for status, n in counts|dictsort %}
+      <span class="chip st-{{ status }}">{{ STATUS_LABEL.get(status, status) }} {{ n }}</span>
+    {% endfor %}
+    {% if paused %}<span class="chip st-rate_limited">paused until {{ paused[11:16] }} UTC</span>{% endif %}
+  </div>
+  {% set open = jobs|rejectattr("status", "equalto", "done")|list %}
+  {% if open %}
+  <ul class="jobs">
+    {% for j in jobs %}
+    <li class="st-{{ j.status }}">
+      <span class="chip st-{{ j.status }}">{{ STATUS_LABEL.get(j.status, j.status) }}</span>
+      {% if j.status == "done" %}<a href="/job/{{ j.id }}">{{ j.canonical }}</a>{% else %}<span class="url">{{ j.canonical }}</span>{% endif %}
+      {% if j.attempts and j.status != "done" %}<span class="muted">try {{ j.attempts }}</span>{% endif %}
+      {% if j.error and j.status not in ("done",) %}<span class="err" dir="auto">{{ j.error[:140] }}</span>{% endif %}
+      {% if j.status in ("failed", "needs_cookies") %}
+        <button class="small" hx-post="/requeue/{{ j.id }}" hx-target="#queue" hx-swap="outerHTML">Retry</button>
+      {% endif %}
+    </li>
+    {% endfor %}
+  </ul>
+  {% else %}
+  <p class="muted">Nothing waiting. Paste links above, or <a href="/import">import a WhatsApp export</a>.</p>
+  {% endif %}
+</div>

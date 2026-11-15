@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% block title %}Shared link · The Judge{% endblock %}
+{% block main %}
+<section class="judge-row" aria-label="The judge's note">
+  <img class="judge" src="/static/judge.png" width="32" height="44" alt="Pixel-art judge holding a gavel">
+  <div class="bubble">
+    <p class="bubble-who">The Judge</p>
+    {% if done %}
+      {% if added %}
+      <p>Queued <b>{{ added }}</b> new reel{{ "" if added == 1 else "s" }}. I'll read {{ "it" if added == 1 else "them" }}
+        one at a time.{% if known %} {{ known }} more {{ "was" if known == 1 else "were" }} already in the library.{% endif %}</p>
+      {% else %}
+      <p>{{ "That reel is" if known == 1 else known ~ " reels are" }} already in the library.</p>
+      {% endif %}
+    {% elif found %}
+      <p>Queue {{ "this reel" if found|length == 1 else "these reels" }}?</p>
+    {% else %}
+      <p>I found no Instagram, YouTube or TikTok link in what you shared.</p>
+    {% endif %}
+  </div>
+</section>
+
+{% if done %}
+<section class="share-list">
+  <ul>
+  {% for j in jobs %}
+    <li><span class="chip st-{{ j.status }}">{{ STATUS_LABEL.get(j.status, j.status) }}</span>
+      <a href="/job/{{ j.id }}" dir="auto">{{ j.url }}</a></li>
+  {% endfor %}
+  </ul>
+  <p><a class="button" href="/">Open the library</a></p>
+</section>
+{% elif found %}
+<section class="share-list">
+  <form method="post" action="/share">
+    <ul>{% for u in found %}<li dir="auto">{{ u }}</li>{% endfor %}</ul>
+    <input type="hidden" name="urls" value="{{ found|join('\n') }}">
+    <button type="submit">Add to queue</button>
+    <a href="/">Cancel</a>
+  </form>
+</section>
+{% else %}
+<section class="share-list">
+  {% if shared %}<pre class="shared" dir="auto">{{ shared }}</pre>{% endif %}
+  <p><a href="/">← Back to the library</a></p>
+</section>
+{% endif %}
+{% endblock %}

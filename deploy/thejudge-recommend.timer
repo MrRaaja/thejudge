@@ -1,0 +1,13 @@
+# /etc/systemd/system/thejudge-recommend.timer
+# Weekly, Sunday morning (server time). Persistent: a run missed while the box was off happens at boot.
+#   systemctl list-timers thejudge-recommend.timer
+[Unit]
+Description=The Judge weekly recommendations
+
+[Timer]
+OnCalendar=Sun *-*-* 09:00:00
+RandomizedDelaySec=30min
+Persistent=true
+
+[Install]
+WantedBy=timers.target

@@ -1,0 +1,12 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "thejudge-web-dev",
+      "runtimeExecutable": "uv",
+      "runtimeArgs": ["run", "thejudge", "web", "--port", "8770"],
+      "env": { "JUDGE_DEV_NOAUTH": "1" },
+      "port": 8770
+    }
+  ]
+}

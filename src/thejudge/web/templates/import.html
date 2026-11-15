@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% block title %}Import WhatsApp · The Judge{% endblock %}
+{% block main %}
+<p class="crumbs"><a href="/">← Back to the library</a></p>
+<h1>Import a WhatsApp chat</h1>
+<p class="muted">On your phone: open the chat → ⋮ → More → <b>Export chat</b> → <b>Without media</b>.
+Upload the .txt or .zip here. First you get a preview; nothing is queued until you confirm.</p>
+
+{% if error %}<p class="err">{{ error }}</p>{% endif %}
+
+{% if result and not confirmed %}
+<section class="preview">
+  <p><b>{{ filename }}</b>: {{ result.messages }} messages, {{ result.links_total }} links.
+     {{ result.video_links|length }} unique video links, {{ result.other_links }} other links ignored.
+     {% if since %}Showing links saved on or after {{ since }}.{% endif %}</p>
+  {% set new = links|rejectattr("key", "in", known)|list %}
+  <p><b>{{ new|length }}</b> new, {{ links|length - new|length }} already known.</p>
+  <form method="post" action="/import" enctype="multipart/form-data">
+    <p>Choose the same file again to confirm:</p>
+    <input type="file" name="file" accept=".txt,.zip" required>
+    <input type="hidden" name="since" value="{{ since }}">
+    <input type="hidden" name="confirm" value="1">
+    <button type="submit">Queue {{ new|length }} videos</button>
+  </form>
+  <table class="videos compact">
+    <thead><tr><th>Saved</th><th>Link</th><th></th></tr></thead>
+    <tbody>
+    {% for l in links %}
+      <tr><td class="date">{{ l.when.strftime("%Y-%m-%d %H:%M") if l.when else "?" }}</td>
+          <td class="url">{{ l.url }}</td><td>{% if l.key in known %}<span class="muted">known</span>{% endif %}</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</section>
+{% elif confirmed %}
+<p class="note">Queued {{ queued }} new videos from {{ filename }}. The worker processes them at the hourly cap
+  set in config. <a href="/">Watch the queue →</a></p>
+{% else %}
+<form method="post" action="/import" enctype="multipart/form-data" class="upload">
+  <input type="file" name="file" accept=".txt,.zip" required>
+  <label>Only links saved on/after <input type="date" name="since"></label>
+  <button type="submit">Preview</button>
+</form>
+{% endif %}
+{% endblock %}

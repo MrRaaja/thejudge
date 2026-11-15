@@ -1,0 +1,100 @@
+# The Judge configuration. Copy to config/config.toml (gitignored) and edit.
+# Secrets (Claude token, GitHub token, dashboard password) live in .env, not here.
+
+[paths]
+# Relative paths resolve against the repo root.
+data_dir = "data"
+# Per-job working directories for the analysis LLM. Phase 0 verified that with the
+# backend's flags no parent CLAUDE.md (the home folder, the repo) reaches the model here.
+jobs_dir = "data/jobs"
+# Netscape-format cookies for Instagram, only if public Reels fail. Optional.
+cookies_file = ""
+
+[fetch]
+# Keep downloaded videos this many days (0 = delete right after perception).
+video_retention_days = 3
+max_duration_seconds = 900
+
+[perception]
+backend = "watchskill"          # watchskill | direct
+fallback = "direct"
+# faster-whisper model. Chosen from the Phase 0 benchmark on the N150 CPU.
+whisper_model = "small"
+# Model used instead when the detected language is Hebrew ("" = same as above).
+whisper_model_hebrew = ""
+max_frames = 24
+# Extra tesseract pass for scripts RapidOCR cannot read (Hebrew).
+tesseract_langs = "heb+eng"
+
+[llm]
+# Default backend for every step unless overridden in [llm.steps].
+default = "claude"
+
+[llm.backends.claude]
+type = "claude_code"
+binary = "claude"
+model = "sonnet"
+timeout_seconds = 600
+
+# Cheaper model for mechanical steps (entity extraction), to spare your quota.
+[llm.backends.claude_fast]
+type = "claude_code"
+binary = "claude"
+model = "haiku"
+timeout_seconds = 300
+
+# Any OpenAI-compatible server (vLLM, llama.cpp server, Ollama, LM Studio) on another machine.
+# Test it with `thejudge llm-check qwen`, then route steps to it in [llm.steps].
+[llm.backends.qwen]
+type = "openai_compatible"
+enabled = false
+base_url = "http://qwen-server:8000/v1"   # Ollama: http://<host>:11434/v1
+model = "qwen3"
+api_key_env = ""                # name of an env var in .env, if the server wants a key
+timeout_seconds = 300
+json_mode = "json_schema"       # json_schema | json_object | none (falls back to json_object on HTTP 400)
+temperature = 0.2
+max_tokens = 4096
+# Extra request fields, merged into the body. Qwen3 on vLLM: turn its reasoning off for speed.
+# extra = { chat_template_kwargs = { enable_thinking = false } }
+
+[llm.steps]
+# step = backend name. Route cheap steps to qwen once it exists, e.g. extract = "qwen".
+# Keep analyze and recommend on Claude unless qwen's reports hold up.
+extract = "claude_fast"
+cleanup = "claude_fast"
+tag = "claude_fast"
+analyze = "claude"
+recommend = "claude"
+
+[limits]
+# Protect your interactive Claude quota from the backlog.
+max_analyses_per_hour = 6
+max_analyses_per_day = 40
+max_attempts = 3
+backoff_base_seconds = 60
+
+[recommend]
+# Weekly GitHub search (thejudge-recommend.timer, or `thejudge recommend` by hand).
+# Fixed searches, run every time:
+seed_queries = ["topic:claude-skills", "topic:mcp-server", "topic:claude-code-plugin",
+                "claude skill SKILL.md in:readme"]
+# Your domains, from config/profile.md. They steer the extra searches until your feedback does.
+profile_terms = ["mcp", "claude code", "automation"]
+max_queries = 8          # GitHub searches per run (unauthenticated limit: 10 per minute)
+max_age_days = 180       # skip repos without a push in this many days
+min_stars = 15
+deep_check = 8           # candidates that get README/tree risk checks and the LLM score
+min_score_shown = 6      # the dashboard panel shows scores at or above this
+readme_chars = 2500      # README excerpt per repo in the scoring prompt
+
+[web]
+# 127.0.0.1 = reachable only through `tailscale serve` (HTTPS) and SSH tunnels.
+# 0.0.0.0 also exposes it on the LAN; that needs the LAN-only ufw rule for this port.
+host = "127.0.0.1"
+port = 8770
+access_log = false
+
+[github]
+# Token is read from GITHUB_TOKEN in .env when present.
+api_base = "https://api.github.com"

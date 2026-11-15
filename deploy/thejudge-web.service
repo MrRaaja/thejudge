@@ -1,0 +1,24 @@
+# /etc/systemd/system/thejudge-web.service
+# The Judge dashboard. Installed and refreshed by deploy/push.sh.
+# Listens on [web] host:port from config (default 127.0.0.1:8770). Basic auth from .env
+# (JUDGE_USER / JUDGE_PASSWORD); it refuses to serve without them.
+#
+#   sudo systemctl status thejudge-web
+#   journalctl -u thejudge-web -f
+[Unit]
+Description=The Judge dashboard
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=__USER__
+WorkingDirectory=__HOME__/thejudge
+Environment=PYTHONUNBUFFERED=1
+Environment=PYTHONIOENCODING=utf-8
+ExecStart=__HOME__/thejudge/.venv/bin/thejudge web
+Restart=on-failure
+RestartSec=5
+MemoryMax=400M
+
+[Install]
+WantedBy=multi-user.target

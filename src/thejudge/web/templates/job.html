@@ -1,0 +1,85 @@
+{% extends "base.html" %}
+{% block title %}{{ report.title if report else job.canonical }} · The Judge{% endblock %}
+{% block main %}
+{% macro score(label, n) -%}
+  <div class="bigscore {% if n >= 7 %}hi{% elif n >= 4 %}mid{% else %}lo{% endif %}"><b>{{ n }}</b><span>{{ label }}</span></div>
+{%- endmacro %}
+
+<p class="crumbs"><a href="/">← Back to the library</a></p>
+
+{% if not report %}
+  <h1 class="url">{{ job.canonical }}</h1>
+  <p><span class="chip st-{{ job.status }}">{{ STATUS_LABEL.get(job.status, job.status) }}</span>
+     {% if job.error %}<span class="err" dir="auto">{{ job.error }}</span>{% endif %}</p>
+  <p class="muted">No report yet.</p>
+{% else %}
+<article class="report">
+  <header class="report-head">
+    <h1 dir="auto">{{ report.title }}</h1>
+    <p class="lede" dir="auto">{{ report.one_line }}</p>
+    <div class="scores">
+      <span class="verdict big v-{{ report.verdict }}">{{ VERDICTS.get(report.verdict, report.verdict) }}</span>
+      {{ score("Reliability", report.reliability) }}
+      {{ score("Relevance", report.relevance) }}
+      {{ score("Usefulness", report.usefulness) }}
+    </div>
+    <p class="meta">
+      <a href="{{ job.canonical }}" rel="noreferrer noopener" target="_blank">Open original ↗</a>
+      {% if report.author %}· {{ report.author }}{% endif %}
+      {% if report.posted %}· posted {{ report.posted[:4] }}-{{ report.posted[4:6] }}-{{ report.posted[6:8] }}{% endif %}
+      · effort {{ report.effort }} · novelty {{ report.novelty }}
+    </p>
+    <div class="actions">
+      <a class="button small" href="/report/{{ report.id }}.md">Download .md</a>
+      <button class="small secondary" hx-post="/requeue/{{ job.id }}" hx-swap="outerHTML"
+              hx-confirm="Re-analyze this video? It uses two Claude calls.">Re-analyze</button>
+      <a class="small" href="/log/{{ report.run_id }}">Job log</a>
+    </div>
+    {% if cluster %}
+    <p class="meta cluster-line">In cluster <a href="/clusters">{{ cluster.label }}</a> with
+      {% for r in cluster.reports if r.job_id != job.id %}<a href="/job/{{ r.job_id }}" dir="auto">{{ r.title }}</a>{{ ", " if not loop.last }}{% endfor %}</p>
+    {% endif %}
+    {% set job_id = job.id %}{% include "_feedback.html" %}
+  </header>
+
+  <div class="md">{{ body_html|safe }}</div>
+
+  {% if frames %}
+  <section>
+    <h2>Frames</h2>
+    <div class="gallery">
+      {% for f in frames %}
+      <a href="{{ f.url }}" target="_blank"><img src="{{ f.url }}" loading="lazy" alt="frame at {{ f.t|int }}s"><span>{{ '%02d:%02d'|format(f.t|int // 60, f.t|int % 60) }}</span></a>
+      {% endfor %}
+    </div>
+  </section>
+  {% endif %}
+
+  <section class="source">
+    <h2>Source material</h2>
+    {% if caption %}<details><summary>Caption</summary><pre dir="auto">{{ caption }}</pre></details>{% endif %}
+    <details {% if not ocr_frames %}open{% endif %}><summary>Transcript ({{ segments|length }} lines)</summary>
+      <pre dir="auto">{% for s in segments %}[{{ '%02d:%02d'|format(s.start|int // 60, s.start|int % 60) }}] {{ s.text|trim }}
+{% endfor %}</pre></details>
+    {% if ocr_frames %}
+    <details><summary>On-screen text (OCR)</summary>
+      <pre dir="auto">{% for f in ocr_frames %}[{{ '%02d:%02d'|format(f.timestamp|int // 60, f.timestamp|int % 60) }}] {{ f.ocr }}{% if f.ocr_extra %}
+{{ f.ocr_extra }}{% endif %}
+{% endfor %}</pre></details>
+    {% endif %}
+  </section>
+
+  {% if reports|length > 1 %}
+  <section>
+    <h2>Earlier analyses</h2>
+    <ul>
+      {% for r in reports %}
+      <li>{% if r.id == report.id %}<b>{{ r.created_at[:16]|replace("T", " ") }}</b> (shown){% else %}<a href="/job/{{ job.id }}?run={{ r.run_id }}">{{ r.created_at[:16]|replace("T", " ") }}</a>{% endif %}
+        · {{ VERDICTS.get(r.verdict, r.verdict) }} · {{ r.reliability }}/{{ r.relevance }}/{{ r.usefulness }} · {{ r.prompt_version }}</li>
+      {% endfor %}
+    </ul>
+  </section>
+  {% endif %}
+</article>
+{% endif %}
+{% endblock %}

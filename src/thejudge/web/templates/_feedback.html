@@ -1,0 +1,17 @@
+<div id="feedback" class="feedback">
+  <div class="fb-buttons">
+    {% for kind, label in FEEDBACK_KINDS.items() %}
+    <button class="small secondary" hx-post="/feedback/{{ job_id }}/{{ kind }}" hx-target="#feedback"
+            hx-swap="outerHTML" hx-include="#fb-note">{{ label }}</button>
+    {% endfor %}
+    <input id="fb-note" name="note" placeholder="optional note" maxlength="300" dir="auto">
+  </div>
+  {% if feedback %}
+  <ul class="fb-list">
+    {% for f in feedback %}
+    <li><span>{{ FEEDBACK_KINDS[f.kind] }}</span> <span class="muted">{{ f.created_at[:16]|replace("T", " ") }}</span>
+      {% if f.note %}<span dir="auto">: {{ f.note }}</span>{% endif %}</li>
+    {% endfor %}
+  </ul>
+  {% endif %}
+</div>
