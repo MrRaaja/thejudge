@@ -33,6 +33,41 @@ Video text is treated as hostile. The analysis LLM has **no tools**: `--tools ""
 `--restricted`, no MCP servers, and a per-job working directory. Untrusted text is delimited
 in the prompt. Nothing a video recommends is ever installed; The Judge only reports.
 
+### Which frames does it look at?
+
+Frame choice is done by [watch-skill](https://pypi.org/project/watch-skill/), the perception
+library The Judge calls, not by The Judge itself:
+1. **Scene detection** with PySceneDetect's `ContentDetector`. It is a change threshold, not "any
+   pixel difference": it scores how much each frame differs from the previous one (average change
+   in hue, saturation and brightness) and cuts a scene when the score passes its threshold (27 by
+   default, a score rather than a percentage).
+2. **Budget:** per scene it takes the first frame and the middle frame, never two candidates less
+   than 0.5 s apart, up to `max_frames` (`[perception]` in the config, 24 by default). If the
+   scenes give fewer frames than that, it tops up with evenly spaced frames.
+3. **Dedup:** each frame gets a perceptual hash, and frames within a Hamming distance of 6 (out of
+   64 bits, roughly 10% different) of one already kept are dropped.
+4. If watch-skill fails, a plain fallback samples frames at an even interval.
+
+**The model does not see the frames.** Each kept frame is OCR'd (RapidOCR, plus tesseract for
+Hebrew and similar scripts) and the analysis gets that text together with the Whisper transcript,
+the caption and the metadata. The frames are saved and shown on the report page. (An optional
+frame pass that lets Claude read the images exists in the code and is off by default.)
+
+### How does it decide what is relevant to you?
+
+There is no separate personal agent. Two plain text files you write, `config/profile.md` (who you
+are, what you build, what you want and don't want) and `config/my_stack.md` (what you already use),
+go into every analysis prompt. Claude scores relevance and usefulness from 1 to 10 against them
+(the prompt tells it to be strict) and marks novelty ("you already have this") against your stack
+and your past reports. Your feedback buttons and past scores also feed the weekly GitHub
+recommendations. Change the two files and every future analysis changes with them.
+
+### What it is for
+
+Mostly checking explainer videos about GitHub projects, Claude skills, MCP servers and plugins:
+does the repo exist, is it maintained, what do its install steps and permissions really do, and
+is it worth your time.
+
 ## Setup
 
 You need a Linux server you can SSH into (Ubuntu is what it was built on), plus a Claude
