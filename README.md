@@ -15,6 +15,8 @@ them. It runs on a small Linux box (tested on an Intel N150 with 7 GB RAM, no GP
 **headless Claude Code under your own subscription: no API key.** The backend is pluggable, so a
 local Qwen (any OpenAI-compatible server) can take over some steps.
 
+<p align="center"><img src="docs/dashboard.png" alt="The Judge dashboard: the judge asks for a reel to read, with the queue, search and filters below" width="720"></p>
+
 > Status: working, used daily by its author. Not tested on Windows or macOS servers.
 
 ## How it works
